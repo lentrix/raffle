@@ -149,6 +149,12 @@ const showingSidebar = ref(false);
                         Entries
                     </NavLink>
                     <NavLink
+                        :href="route('raffles.draws.index', raffle.id)"
+                        :active="route().current('raffles.draws.index')"
+                    >
+                        Draw
+                    </NavLink>
+                    <NavLink
                         :href="route('raffles.edit', raffle.id)"
                         :active="route().current('raffles.edit')"
                     >

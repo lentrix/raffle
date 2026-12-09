@@ -37,7 +37,7 @@ class PrizeTest extends TestCase
     {
         Storage::fake('public');
         $raffle = Raffle::factory()->create();
-        Prize::factory()->for($raffle)->create(['sort_order' => 4]);
+        Prize::factory()->for($raffle)->create(['name' => 'Bicycle', 'sort_order' => 4]);
 
         $response = $this->actingAs($raffle->user)->post(route('raffles.prizes.store', $raffle), [
             'name' => 'Smart TV',

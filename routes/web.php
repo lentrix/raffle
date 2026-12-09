@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DrawController;
+use App\Http\Controllers\DrawDisqualificationController;
 use App\Http\Controllers\EntryController;
 use App\Http\Controllers\EntryImportController;
 use App\Http\Controllers\EntryListController;
@@ -36,6 +38,10 @@ Route::middleware('auth')->group(function () {
             Route::get('entry-imports/{import}', [EntryImportController::class, 'show'])->whereUuid('import')->name('entry-imports.show');
             Route::post('entry-imports/{import}/confirm', [EntryImportController::class, 'confirm'])->whereUuid('import')->name('entry-imports.confirm');
             Route::delete('entry-imports/{import}', [EntryImportController::class, 'destroy'])->whereUuid('import')->name('entry-imports.destroy');
+
+            Route::get('draw', [DrawController::class, 'index'])->name('draws.index');
+            Route::post('draws', [DrawController::class, 'store'])->name('draws.store');
+            Route::post('draws/{draw}/disqualification', [DrawDisqualificationController::class, 'store'])->name('draws.disqualification.store');
         });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
