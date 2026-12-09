@@ -15,6 +15,23 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+            colors: {
+                // Marian blue (#1338BE) is the app's main color, at 700.
+                marian: {
+                    50: '#eef3ff',
+                    100: '#dbe4fe',
+                    200: '#bfcffe',
+                    300: '#93affd',
+                    400: '#6085f9',
+                    500: '#3b5ef5',
+                    600: '#2541ea',
+                    700: '#1338be',
+                    800: '#17309a',
+                    900: '#192d7a',
+                    950: '#141d4a',
+                    DEFAULT: '#1338be',
+                },
+            },
         },
     },
 

@@ -1,0 +1,70 @@
+<script setup>
+import StatusBadge from '@/Components/StatusBadge.vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { formatDate } from '@/utils/format';
+import { Head, Link } from '@inertiajs/vue3';
+
+defineProps({
+    raffle: {
+        type: Object,
+        required: true,
+    },
+});
+</script>
+
+<template>
+    <Head :title="raffle.title" />
+
+    <AuthenticatedLayout :raffle="raffle">
+        <template #header>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <h2
+                            class="text-xl font-semibold leading-tight text-gray-800"
+                        >
+                            {{ raffle.title }}
+                        </h2>
+                        <StatusBadge :status="raffle.status" />
+                    </div>
+                    <p class="mt-1 text-sm text-gray-600">
+                        {{ formatDate(raffle.date) }}
+                        <template v-if="raffle.venue">
+                            · {{ raffle.venue }}</template
+                        >
+                    </p>
+                </div>
+                <Link
+                    :href="route('raffles.edit', raffle.id)"
+                    class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-marian-500 focus:ring-offset-2"
+                >
+                    Edit details
+                </Link>
+            </div>
+        </template>
+
+        <div class="space-y-6 p-4 sm:p-6 lg:p-8">
+            <p
+                v-if="raffle.description"
+                class="max-w-3xl whitespace-pre-line text-gray-700"
+            >
+                {{ raffle.description }}
+            </p>
+
+            <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
+                <div class="rounded-lg bg-white p-6 shadow-sm">
+                    <p class="text-sm font-medium text-gray-500">Prizes</p>
+                    <p class="mt-1 text-3xl font-semibold text-marian-700">
+                        {{ raffle.prizes_count }}
+                    </p>
+                </div>
+                <div class="rounded-lg bg-white p-6 shadow-sm">
+                    <p class="text-sm font-medium text-gray-500">Entries</p>
+                    <p class="mt-1 text-3xl font-semibold text-marian-700">
+                        {{ raffle.entries_count }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </AuthenticatedLayout>
+</template>
