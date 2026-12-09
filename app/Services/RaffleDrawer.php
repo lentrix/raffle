@@ -80,6 +80,10 @@ class RaffleDrawer
             throw new CannotDrawException('This winner has already been disqualified.');
         }
 
+        if ($draw->claimed_at !== null) {
+            throw new CannotDrawException('This prize has already been claimed, so the winner can\'t be disqualified.');
+        }
+
         $draw->update([
             'status' => DrawStatus::Disqualified,
             'disqualified_at' => now(),

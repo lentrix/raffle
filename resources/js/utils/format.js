@@ -32,3 +32,17 @@ export function formatPeso(value) {
 export function pluralize(count, singular, plural = `${singular}s`) {
     return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
 }
+
+// Formats a timestamp from the server in the viewer's time, e.g. "Dec 9, 3:05 PM".
+export function formatDateTime(timestamp) {
+    if (!timestamp) {
+        return '';
+    }
+
+    return new Date(timestamp).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}

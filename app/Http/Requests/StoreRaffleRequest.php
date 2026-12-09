@@ -19,6 +19,17 @@ class StoreRaffleRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:2000'],
             'date' => ['required', 'date'],
             'venue' => ['nullable', 'string', 'max:255'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:5120'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'logo.max' => 'The logo must not be larger than 5 MB.',
         ];
     }
 }

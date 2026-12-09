@@ -1,4 +1,5 @@
 <script setup>
+import ImageUpload from '@/Components/ImageUpload.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
@@ -18,6 +19,11 @@ defineProps({
     submitLabel: {
         type: String,
         default: 'Save',
+    },
+    // URL of the raffle's current logo (edit page).
+    currentLogoUrl: {
+        type: String,
+        default: null,
     },
 });
 
@@ -73,6 +79,17 @@ defineEmits(['submit']);
                 class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-marian-500 focus:ring-marian-500"
             />
             <InputError class="mt-2" :message="form.errors.description" />
+        </div>
+
+        <div>
+            <ImageUpload
+                :form="form"
+                field="logo"
+                :remove-field="currentLogoUrl ? 'remove_logo' : null"
+                label="Logo or banner (optional)"
+                :current-url="currentLogoUrl"
+            />
+            <p class="mt-1 text-sm text-gray-500">Shown on the draw screen.</p>
         </div>
 
         <div v-if="statuses">

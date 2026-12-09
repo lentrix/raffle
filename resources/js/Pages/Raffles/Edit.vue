@@ -19,14 +19,19 @@ const props = defineProps({
 });
 
 const form = useForm({
+    _method: 'put',
     title: props.raffle.title,
     date: props.raffle.date,
     venue: props.raffle.venue ?? '',
     description: props.raffle.description ?? '',
     status: props.raffle.status,
+    logo: null,
+    remove_logo: false,
 });
 
-const submit = () => form.put(route('raffles.update', props.raffle.id));
+// Sent as POST with _method=put, because files can only be uploaded with POST.
+const submit = () =>
+    form.post(route('raffles.update', props.raffle.id), { forceFormData: true });
 
 const confirmingDeletion = ref(false);
 const deleteForm = useForm({});
@@ -52,6 +57,7 @@ const deleteRaffle = () =>
                 <RaffleForm
                     :form="form"
                     :statuses="statuses"
+                    :current-logo-url="raffle.logo_url"
                     submit-label="Save changes"
                     @submit="submit"
                 >

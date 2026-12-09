@@ -204,7 +204,13 @@ const disqualify = () => {
             preserveScroll: true,
             preserveState: true,
             onStart: () => (disqualifying.value = true),
-            onSuccess: () => {
+            onSuccess: (page) => {
+                if (page.props.flash.error) {
+                    message.value = { type: 'error', text: page.props.flash.error };
+
+                    return;
+                }
+
                 if (winner.value?.id === target.id) {
                     resetStage();
                 }
@@ -304,9 +310,17 @@ onUnmounted(() => {
         >
             <!-- Controls -->
             <div class="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3 lg:px-6">
-                <h1 class="mr-auto truncate text-lg font-semibold lg:text-xl">
-                    {{ raffle.title }}
-                </h1>
+                <div class="mr-auto flex min-w-0 items-center gap-3">
+                    <img
+                        v-if="raffle.logo_url"
+                        :src="raffle.logo_url"
+                        alt=""
+                        class="h-10 max-w-[10rem] rounded bg-white/90 object-contain p-1 lg:h-12"
+                    />
+                    <h1 class="truncate text-lg font-semibold lg:text-xl">
+                        {{ raffle.title }}
+                    </h1>
+                </div>
 
                 <select
                     v-if="prizes.length"

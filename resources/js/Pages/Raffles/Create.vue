@@ -8,6 +8,7 @@ const form = useForm({
     date: '',
     venue: '',
     description: '',
+    logo: null,
 });
 
 const submit = () => form.post(route('raffles.store'));
