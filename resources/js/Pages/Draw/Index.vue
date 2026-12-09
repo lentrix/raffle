@@ -91,7 +91,9 @@ const eligibleCount = computed(() =>
 );
 
 const flashNames = computed(() => {
-    const names = props.namePools[pool.value];
+    // The pool values are what the server expects ('non-winning' / 'all');
+    // the name lists are keyed 'nonWinning' / 'all'.
+    const names = pool.value === 'all' ? props.namePools.all : props.namePools.nonWinning;
 
     return names.length ? names : props.namePools.all.length ? props.namePools.all : ['?'];
 });
