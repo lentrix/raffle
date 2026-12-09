@@ -23,9 +23,16 @@ use Illuminate\Support\Facades\DB;
  *   but not the same prize twice.
  * - A prize can be drawn until it has as many active winners as its
  *   quantity. Disqualifying a winner frees that slot.
+ * - A draw whose animation is cancelled is deleted without a record.
  */
 class RaffleDrawer
 {
+    /**
+     * How long after a draw it can still be cancelled. The draw animation
+     * takes a few seconds; the rest is room for a slow connection.
+     */
+    public const CANCEL_WINDOW_SECONDS = 120;
+
     /**
      * Draw one winner for the prize.
      *
@@ -90,6 +97,24 @@ class RaffleDrawer
         ]);
 
         return $draw;
+    }
+
+    /**
+     * Undo a draw whose animation was cancelled: the draw is deleted, as if
+     * it never happened. Only a fresh, unclaimed win can be cancelled, so
+     * this can't be used to erase earlier results.
+     *
+     * @throws CannotDrawException
+     */
+    public function cancel(Draw $draw): void
+    {
+        $isFresh = $draw->drawn_at->greaterThan(now()->subSeconds(self::CANCEL_WINDOW_SECONDS));
+
+        if ($draw->status !== DrawStatus::Won || $draw->claimed_at !== null || ! $isFresh) {
+            throw new CannotDrawException('This draw can no longer be cancelled.');
+        }
+
+        $draw->delete();
     }
 
     /**

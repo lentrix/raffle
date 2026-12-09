@@ -11,7 +11,7 @@ import {
     stopDrumRoll,
 } from '@/utils/drawSounds';
 import { formatPeso, pluralize } from '@/utils/format';
-import { postJson } from '@/utils/http';
+import { deleteJson, postJson } from '@/utils/http';
 import { Head, Link, router } from '@inertiajs/vue3';
 import confetti from 'canvas-confetti';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -126,10 +126,19 @@ const randomName = () =>
 
 let spinTimer = null;
 
+// Each draw is an attempt; cancelling moves on to a new attempt, so the
+// running one stops at its next step.
+let attempt = 0;
+// The saved draw of the running attempt, once the server has replied.
+let pendingDraw = null;
+
 const draw = async () => {
     if (!canDraw.value) {
         return;
     }
+
+    const thisAttempt = ++attempt;
+    const cancelled = () => thisAttempt !== attempt;
 
     resetStage();
     phase.value = 'drawing';
@@ -148,6 +157,10 @@ const draw = async () => {
             pool: pool.value,
         });
     } catch (error) {
+        if (cancelled()) {
+            return;
+        }
+
         clearInterval(spinTimer);
         stopDrumRoll();
         phase.value = 'idle';
@@ -156,14 +169,33 @@ const draw = async () => {
         return;
     }
 
+    if (cancelled()) {
+        // Cancelled while the server was picking: undo the draw now.
+        voidDraw(result.draw);
+
+        return;
+    }
+
+    pendingDraw = result.draw;
+
     await wait(Math.max(0, SPIN_MS - (performance.now() - started)));
+
+    if (cancelled()) {
+        return;
+    }
+
     clearInterval(spinTimer);
 
     for (const delay of SLOWDOWN_MS) {
         displayName.value = randomName();
         await wait(delay);
+
+        if (cancelled()) {
+            return;
+        }
     }
 
+    pendingDraw = null;
     winner.value = result.draw;
     displayName.value = result.draw.entry.name;
     phase.value = 'revealed';
@@ -172,6 +204,37 @@ const draw = async () => {
 
     // Only now update the lists, so they can't give the winner away early.
     router.reload({ only: ['prizes', 'recentWinners', 'counts', 'namePools'] });
+};
+
+// Stop a running draw: no winner is shown and the saved draw is deleted.
+const cancelDraw = () => {
+    if (phase.value !== 'drawing') {
+        return;
+    }
+
+    attempt++;
+    clearInterval(spinTimer);
+    stopDrumRoll();
+    phase.value = 'idle';
+    winner.value = null;
+    message.value = { type: 'info', text: 'Draw cancelled. No winner was drawn.' };
+
+    if (pendingDraw) {
+        voidDraw(pendingDraw);
+        pendingDraw = null;
+    }
+};
+
+const voidDraw = (savedDraw) => {
+    deleteJson(route('raffles.draws.destroy', [props.raffle.id, savedDraw.id])).catch(
+        (error) => {
+            message.value = {
+                type: 'error',
+                text: `The draw could not be cancelled: ${error.message} ${savedDraw.entry.name} is listed as a winner; disqualify them if needed.`,
+            };
+            router.reload({ only: ['prizes', 'recentWinners', 'counts', 'namePools'] });
+        },
+    );
 };
 
 const celebrate = () => {
@@ -246,12 +309,19 @@ const togglePresentation = () => {
     }
 
     presenting.value = true;
-    document.documentElement.requestFullscreen?.().catch(() => {});
+    document.documentElement
+        .requestFullscreen?.()
+        // In full screen the browser takes Esc for itself. Where supported
+        // (Chrome, Edge), keep Esc for the page so it can cancel a draw; holding
+        // Esc still leaves full screen.
+        .then(() => navigator.keyboard?.lock?.(['Escape']))
+        .catch(() => {});
 };
 
 const onFullscreenChange = () => {
     if (!document.fullscreenElement) {
         presenting.value = false;
+        navigator.keyboard?.unlock?.();
     }
 };
 
@@ -280,8 +350,13 @@ const onKeydown = (event) => {
         stepPrize(-1);
     } else if (event.key === 'f' || event.key === 'F') {
         togglePresentation();
-    } else if (event.key === 'Escape' && presenting.value) {
-        togglePresentation();
+    } else if (event.key === 'Escape') {
+        if (phase.value === 'drawing') {
+            event.preventDefault();
+            cancelDraw();
+        } else if (presenting.value) {
+            togglePresentation();
+        }
     }
 };
 
@@ -291,6 +366,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    // Leaving the page during a draw cancels it, so no unrevealed winner is left.
+    cancelDraw();
     window.removeEventListener('keydown', onKeydown);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     clearInterval(spinTimer);
@@ -518,6 +595,14 @@ onUnmounted(() => {
                             {{ phase === 'drawing' ? 'Drawing…' : phase === 'revealed' ? 'Draw again' : 'Draw' }}
                         </button>
                         <button
+                            v-if="phase === 'drawing'"
+                            type="button"
+                            class="rounded-xl border-2 border-white/60 px-6 py-4 text-lg font-semibold text-white transition hover:bg-white/15"
+                            @click="cancelDraw"
+                        >
+                            Cancel
+                        </button>
+                        <button
                             v-if="phase === 'revealed' && winner"
                             type="button"
                             class="rounded-xl border-2 border-red-300 px-6 py-4 text-lg font-semibold text-red-100 transition hover:bg-red-500 hover:text-white"
@@ -527,7 +612,7 @@ onUnmounted(() => {
                         </button>
                     </div>
                     <p class="mt-3 hidden text-xs text-marian-200 lg:block">
-                        Space: draw · ← →: change prize · F: full screen
+                        Space: draw · Esc: cancel a running draw · ← →: change prize · F: full screen
                     </p>
                 </section>
             </div>

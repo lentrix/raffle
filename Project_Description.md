@@ -27,6 +27,7 @@ Note: You can give suggestions to additional features that are not mentioned her
   - *Non-winning entries (default):* entries of the raffle with no active (`won`) draw. An entry whose only draws were disqualified counts as non-winning.
   - *All entries:* every entry of the raffle. In this mode an entry may win more than one prize.
 - **Disqualification:** trashing a winner marks that single draw as `disqualified`; the record is kept, not deleted. Disqualification applies only to that particular draw: the entry stays eligible for any later draw.
+- **Cancelling a draw:** while the names are flashing, the draw can be cancelled with Esc or a Cancel button. The draw is deleted with no record, no winner is shown, and the prize slot stays open. Leaving the draw page during the animation also cancels it. As a safeguard, only a draw made in the last 2 minutes that is still an unclaimed win can be cancelled.
 - **Prize quantity:** a prize's quantity is the number of winners it gets (quantity 1 by default, so 1 winner). A prize with a quantity of 3 has 3 winners. Each click on draw picks one winner, so the prize is drawn 3 times. The prize is complete once its number of active (`won`) draws equals its quantity. Disqualifying a winner frees up that slot, so the prize can be drawn again until it has its full number of winners.
 - **Safety checks:**
   - A prize whose winners are complete cannot be drawn again.
@@ -39,7 +40,8 @@ Note: You can give suggestions to additional features that are not mentioned her
 - **Keyboard controls:**
   - Space: draw
   - Left / Right arrows: previous / next prize
-  - Esc: exit fullscreen
+  - Esc: cancel the draw while names are flashing; otherwise exit fullscreen
+  - F: toggle fullscreen
 - **Sound effects:** a drum roll while names are flashing and a fanfare with the confetti, with a mute toggle.
 - **Recent winners strip:** shows the last few winners of the raffle on the draw screen.
 - **Raffle branding:** the raffle's logo or banner, if uploaded, is shown on the draw screen.

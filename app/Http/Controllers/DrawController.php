@@ -80,6 +80,21 @@ class DrawController extends Controller
     }
 
     /**
+     * Cancel a draw while its animation is still running. The draw is
+     * deleted, so the prize slot stays open and nobody is shown as winner.
+     */
+    public function destroy(Raffle $raffle, Draw $draw): JsonResponse
+    {
+        try {
+            $this->drawer->cancel($draw);
+        } catch (CannotDrawException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+
+        return response()->json(null, 204);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function present(Draw $draw): array

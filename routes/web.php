@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('draw', [DrawController::class, 'index'])->name('draws.index');
             Route::post('draws', [DrawController::class, 'store'])->name('draws.store');
+            Route::delete('draws/{draw}', [DrawController::class, 'destroy'])->name('draws.destroy');
             Route::post('draws/{draw}/disqualification', [DrawDisqualificationController::class, 'store'])->name('draws.disqualification.store');
             Route::post('draws/{draw}/claim', [DrawClaimController::class, 'store'])->name('draws.claim.store');
             Route::delete('draws/{draw}/claim', [DrawClaimController::class, 'destroy'])->name('draws.claim.destroy');
