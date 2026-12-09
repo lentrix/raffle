@@ -52,18 +52,30 @@ defineProps({
             </p>
 
             <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
-                <div class="rounded-lg bg-white p-6 shadow-sm">
+                <Link
+                    :href="route('raffles.prizes.index', raffle.id)"
+                    class="rounded-lg bg-white p-6 shadow-sm transition hover:ring-2 hover:ring-marian-200"
+                >
                     <p class="text-sm font-medium text-gray-500">Prizes</p>
                     <p class="mt-1 text-3xl font-semibold text-marian-700">
-                        {{ raffle.prizes_count }}
+                        {{ raffle.prizes_count.toLocaleString() }}
                     </p>
-                </div>
-                <div class="rounded-lg bg-white p-6 shadow-sm">
+                    <p class="mt-2 text-sm font-medium text-marian-700">
+                        Manage prizes →
+                    </p>
+                </Link>
+                <Link
+                    :href="route('raffles.entries.index', raffle.id)"
+                    class="rounded-lg bg-white p-6 shadow-sm transition hover:ring-2 hover:ring-marian-200"
+                >
                     <p class="text-sm font-medium text-gray-500">Entries</p>
                     <p class="mt-1 text-3xl font-semibold text-marian-700">
-                        {{ raffle.entries_count }}
+                        {{ raffle.entries_count.toLocaleString() }}
                     </p>
-                </div>
+                    <p class="mt-2 text-sm font-medium text-marian-700">
+                        Manage entries →
+                    </p>
+                </Link>
             </div>
         </div>
     </AuthenticatedLayout>

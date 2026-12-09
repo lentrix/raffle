@@ -4,13 +4,17 @@ namespace App\Models;
 
 use App\Enums\DrawStatus;
 use Database\Factories\PrizeFactory;
+use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'value', 'donor', 'photo_path', 'quantity', 'sort_order'])]
+#[Appends(['photo_url'])]
 class Prize extends Model
 {
     /** @use HasFactory<PrizeFactory> */
@@ -28,6 +32,18 @@ class Prize extends Model
             'quantity' => 'integer',
             'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * Public URL of the prize photo, or null when there is none.
+     *
+     * @return Attribute<?string, never>
+     */
+    protected function photoUrl(): Attribute
+    {
+        return Attribute::get(
+            fn () => $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null,
+        );
     }
 
     /**

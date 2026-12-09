@@ -13,3 +13,22 @@ export function formatDate(date) {
         day: 'numeric',
     });
 }
+
+const peso = new Intl.NumberFormat('en-PH', {
+    style: 'currency',
+    currency: 'PHP',
+});
+
+// Formats a prize value in Philippine pesos, e.g. "₱55,000.00".
+export function formatPeso(value) {
+    if (value === null || value === undefined || value === '') {
+        return '';
+    }
+
+    return peso.format(Number(value));
+}
+
+// "1 entry" / "3 entries"
+export function pluralize(count, singular, plural = `${singular}s`) {
+    return `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
+}

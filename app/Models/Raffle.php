@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['title', 'description', 'date', 'venue', 'status', 'logo_path'])]
 class Raffle extends Model
@@ -66,5 +67,31 @@ class Raffle extends Model
     public function draws(): HasMany
     {
         return $this->hasMany(Draw::class);
+    }
+
+    /**
+     * Add many entries at once, in batches of plain inserts.
+     *
+     * @param  iterable<array{name: string, reference?: ?string, description?: ?string}>  $entries
+     * @return int The number of entries added.
+     */
+    public function addEntries(iterable $entries): int
+    {
+        $now = now();
+
+        $rows = collect($entries)->map(fn (array $entry) => [
+            'raffle_id' => $this->id,
+            'name' => $entry['name'],
+            'reference' => $entry['reference'] ?? null,
+            'description' => $entry['description'] ?? null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::transaction(function () use ($rows) {
+            $rows->chunk(500)->each(fn ($chunk) => Entry::insert($chunk->values()->all()));
+        });
+
+        return $rows->count();
     }
 }
