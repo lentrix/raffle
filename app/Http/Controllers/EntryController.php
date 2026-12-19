@@ -23,7 +23,10 @@ class EntryController extends Controller
             : 'all';
 
         $entries = $raffle->entries()
-            ->with(['wonDraws' => fn ($query) => $query->with('prize:id,name')->orderBy('drawn_at')])
+            ->with([
+                'wonDraws' => fn ($query) => $query->with('prize:id,name')->orderBy('drawn_at'),
+                'activeDisqualifications' => fn ($query) => $query->with('prize:id,name')->orderBy('drawn_at'),
+            ])
             ->when($search !== '', function ($query) use ($search) {
                 $pattern = '%'.addcslashes($search, '\\%_').'%';
 

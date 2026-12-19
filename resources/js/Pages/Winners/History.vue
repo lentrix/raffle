@@ -57,6 +57,9 @@ defineProps({
                                     class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800"
                                 >
                                     Disqualified {{ formatDateTime(draw.disqualified_at) }}
+                                    <template v-if="draw.reinstated_at">
+                                        · reinstated {{ formatDateTime(draw.reinstated_at) }}
+                                    </template>
                                 </span>
                                 <span
                                     v-else-if="draw.claimed_at"

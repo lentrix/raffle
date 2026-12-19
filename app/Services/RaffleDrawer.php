@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * - When drawing from all entries, an entry may win more than one prize,
  *   but not the same prize twice.
  * - Either way, entries that were disqualified for any prize of the raffle
- *   are left out, unless disqualified entries are explicitly included.
+ *   are left out, unless they were reinstated or disqualified entries are
+ *   explicitly included.
  * - A prize can be drawn until it has as many active winners as its
  *   quantity. Disqualifying a winner frees that slot.
  * - A draw whose animation is cancelled is deleted without a record.
@@ -82,8 +83,8 @@ class RaffleDrawer
 
     /**
      * Mark a winner as disqualified. The draw is kept for the record, and
-     * the entry is left out of later draws unless disqualified entries are
-     * included.
+     * the entry is left out of later draws unless it is reinstated or
+     * disqualified entries are included.
      *
      * @throws CannotDrawException
      */
@@ -103,6 +104,19 @@ class RaffleDrawer
         ]);
 
         return $draw;
+    }
+
+    /**
+     * Let a disqualified entry be drawn again. Its disqualified draws stay
+     * in the history and it doesn't get back the prizes it lost.
+     *
+     * @throws CannotDrawException
+     */
+    public function reinstate(Entry $entry): void
+    {
+        if ($entry->activeDisqualifications()->update(['reinstated_at' => now()]) === 0) {
+            throw new CannotDrawException('This entry is not disqualified.');
+        }
     }
 
     /**

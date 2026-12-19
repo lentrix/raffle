@@ -7,6 +7,7 @@ use App\Http\Controllers\DrawHistoryController;
 use App\Http\Controllers\EntryController;
 use App\Http\Controllers\EntryImportController;
 use App\Http\Controllers\EntryListController;
+use App\Http\Controllers\EntryReinstatementController;
 use App\Http\Controllers\PrizeController;
 use App\Http\Controllers\PrizeOrderController;
 use App\Http\Controllers\ProfileController;
@@ -35,6 +36,7 @@ Route::middleware('auth')->group(function () {
             Route::put('prize-order', [PrizeOrderController::class, 'update'])->name('prize-order.update');
 
             Route::resource('entries', EntryController::class)->except(['create', 'show']);
+            Route::post('entries/{entry}/reinstatement', [EntryReinstatementController::class, 'store'])->name('entries.reinstatement.store');
             Route::post('entry-list', [EntryListController::class, 'store'])->name('entry-list.store');
 
             Route::get('entry-imports/create', [EntryImportController::class, 'create'])->name('entry-imports.create');

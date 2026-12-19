@@ -673,7 +673,8 @@ onUnmounted(() => {
                 <p class="mt-1 text-sm text-gray-600">
                     They lose this prize and the prize can be drawn again. The
                     draw is kept in the history, and {{ toDisqualify.name }} won't
-                    be drawn again unless “Include disqualified entries” is ticked.
+                    be drawn again unless you reinstate them on the Entries page or
+                    tick “Include disqualified entries”.
                 </p>
                 <div class="mt-6 flex justify-end gap-3">
                     <SecondaryButton @click="toDisqualify = null">Cancel</SecondaryButton>

@@ -108,6 +108,26 @@ const deleteEntry = () => {
         },
     );
 };
+
+// Reinstating a disqualified entry.
+const entryToReinstate = ref(null);
+const reinstating = ref(false);
+
+const reinstateEntry = () => {
+    router.post(
+        route('raffles.entries.reinstatement.store', [props.raffle.id, entryToReinstate.value.id]),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (reinstating.value = true),
+            onFinish: () => {
+                reinstating.value = false;
+                entryToReinstate.value = null;
+            },
+        },
+    );
+};
 </script>
 
 <template>
@@ -248,12 +268,13 @@ const deleteEntry = () => {
                             <th class="px-4 py-3 font-medium">Reference</th>
                             <th class="px-4 py-3 font-medium">Description</th>
                             <th class="px-4 py-3 font-medium">Won</th>
+                            <th class="px-4 py-3 font-medium">Disqualified</th>
                             <th class="px-4 py-3"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         <tr v-if="entries.data.length === 0">
-                            <td colspan="5" class="px-4 py-10 text-center text-gray-500">
+                            <td colspan="6" class="px-4 py-10 text-center text-gray-500">
                                 {{
                                     counts.all === 0
                                         ? 'No entries yet. Add them above or import a CSV file.'
@@ -286,7 +307,26 @@ const deleteEntry = () => {
                                     </span>
                                 </div>
                             </td>
+                            <td class="px-4 py-3">
+                                <div class="flex flex-wrap gap-1">
+                                    <span
+                                        v-for="draw in entry.active_disqualifications"
+                                        :key="draw.id"
+                                        class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800"
+                                    >
+                                        {{ draw.prize.name }}
+                                    </span>
+                                </div>
+                            </td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
+                                <button
+                                    v-if="entry.active_disqualifications.length"
+                                    type="button"
+                                    class="rounded px-2 py-1 font-medium text-marian-700 hover:bg-marian-50"
+                                    @click="entryToReinstate = entry"
+                                >
+                                    Reinstate
+                                </button>
                                 <Link
                                     :href="route('raffles.entries.edit', [raffle.id, entry.id])"
                                     class="rounded px-2 py-1 font-medium text-marian-700 hover:bg-marian-50"
@@ -324,6 +364,27 @@ const deleteEntry = () => {
                     <DangerButton :disabled="deleting" @click="deleteEntry">
                         Delete entry
                     </DangerButton>
+                </div>
+            </div>
+        </Modal>
+
+        <Modal :show="entryToReinstate !== null" max-width="md" @close="entryToReinstate = null">
+            <div v-if="entryToReinstate" class="p-6">
+                <h2 class="text-lg font-medium text-gray-900">
+                    Reinstate "{{ entryToReinstate.name }}"?
+                </h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    They can be drawn again like any other entry. They don't get
+                    back the prize they lost, and the disqualification stays in
+                    the draw history.
+                </p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <SecondaryButton @click="entryToReinstate = null">
+                        Cancel
+                    </SecondaryButton>
+                    <PrimaryButton :disabled="reinstating" @click="reinstateEntry">
+                        Reinstate entry
+                    </PrimaryButton>
                 </div>
             </div>
         </Modal>

@@ -45,6 +45,17 @@ class Entry extends Model
     }
 
     /**
+     * Disqualified draws of this entry that still keep it out of later
+     * draws (those from before a reinstatement excluded).
+     *
+     * @return HasMany<Draw, $this>
+     */
+    public function activeDisqualifications(): HasMany
+    {
+        return $this->draws()->where('status', DrawStatus::Disqualified)->whereNull('reinstated_at');
+    }
+
+    /**
      * Entries with at least one active win.
      */
     #[Scope]
@@ -64,11 +75,12 @@ class Entry extends Model
     }
 
     /**
-     * Entries that were never disqualified, for any prize of the raffle.
+     * Entries that aren't disqualified, for any prize of the raffle. A
+     * reinstated entry no longer counts as disqualified.
      */
     #[Scope]
     protected function notDisqualified(Builder $query): void
     {
-        $query->whereDoesntHave('draws', fn (Builder $query) => $query->where('status', DrawStatus::Disqualified));
+        $query->whereDoesntHave('activeDisqualifications');
     }
 }

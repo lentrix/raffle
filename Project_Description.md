@@ -27,7 +27,8 @@ Note: You can give suggestions to additional features that are not mentioned her
   - *Non-winning entries (default):* entries of the raffle with no active (`won`) draw.
   - *All entries:* every entry of the raffle. In this mode an entry may win more than one prize.
   - *Disqualified entries:* in both modes, an entry that was disqualified for any prize of the raffle is left out of the draw. Ticking "Include disqualified entries" on the draw page (unticked by default) lets these entries be drawn again. In the listings and statistics, an entry whose only draws were disqualified still counts as non-winning.
-- **Disqualification:** trashing a winner marks that single draw as `disqualified`; the record is kept, not deleted. The entry is left out of later draws of the raffle, unless disqualified entries are included (see above). Prizes it won in other draws are not affected.
+- **Disqualification:** trashing a winner marks that single draw as `disqualified`; the record is kept, not deleted. The entry is left out of later draws of the raffle, unless it is reinstated or disqualified entries are included (see above). Prizes it won in other draws are not affected.
+- **Reinstating:** the entries list shows which entries are disqualified, and for which prizes. Reinstating an entry there lets it be drawn again like any other entry. It does not get back the prize it lost, and its disqualified draws stay in the history, marked with the time of reinstatement. If it is disqualified again later, it is left out again.
 - **Cancelling a draw:** while the names are flashing, the draw can be cancelled with Esc or a Cancel button. The draw is deleted with no record, no winner is shown, and the prize slot stays open. Leaving the draw page during the animation also cancels it. As a safeguard, only a draw made in the last 2 minutes that is still an unclaimed win can be cancelled.
 - **Prize quantity:** a prize's quantity is the number of winners it gets (quantity 1 by default, so 1 winner). A prize with a quantity of 3 has 3 winners. Each click on draw picks one winner, so the prize is drawn 3 times. The prize is complete once its number of active (`won`) draws equals its quantity. Disqualifying a winner frees up that slot, so the prize can be drawn again until it has its full number of winners.
 - **Safety checks:**
@@ -75,7 +76,7 @@ Note: You can give suggestions to additional features that are not mentioned her
 - raffles [id, user_id, title, description (optional), date, venue, status (draft / ongoing / completed), logo_path (optional)]
 - prizes [id, raffle_id, name, value (optional), donor (optional), photo_path (optional), quantity (default 1), sort_order]
 - entries [id, raffle_id, name, reference (optional: ticket number, employee ID, etc.), description (optional)]
-- draws [id, raffle_id, prize_id, entry_id, status (won / disqualified), drawn_at, disqualified_at (nullable), claimed_at (nullable)]
+- draws [id, raffle_id, prize_id, entry_id, status (won / disqualified), drawn_at, disqualified_at (nullable), reinstated_at (nullable), claimed_at (nullable)]
 
 Notes:
 - `raffles.user_id` is the owner of the raffle and is used for the access rules above.
