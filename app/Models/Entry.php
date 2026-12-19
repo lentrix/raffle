@@ -62,4 +62,13 @@ class Entry extends Model
     {
         $query->whereDoesntHave('wonDraws');
     }
+
+    /**
+     * Entries that were never disqualified, for any prize of the raffle.
+     */
+    #[Scope]
+    protected function notDisqualified(Builder $query): void
+    {
+        $query->whereDoesntHave('draws', fn (Builder $query) => $query->where('status', DrawStatus::Disqualified));
+    }
 }

@@ -24,9 +24,10 @@ Note: You can give suggestions to additional features that are not mentioned her
 ## Draw Rules
 - **The server picks the winner.** When the user clicks draw, the server selects a random eligible entry (using a cryptographically secure random source), saves the draw, and returns the winner. The name-flashing animation in the browser is only a visual effect that ends on the winner chosen by the server. Refreshing the page or tampering in the browser cannot change a result.
 - **Eligible entries:**
-  - *Non-winning entries (default):* entries of the raffle with no active (`won`) draw. An entry whose only draws were disqualified counts as non-winning.
+  - *Non-winning entries (default):* entries of the raffle with no active (`won`) draw.
   - *All entries:* every entry of the raffle. In this mode an entry may win more than one prize.
-- **Disqualification:** trashing a winner marks that single draw as `disqualified`; the record is kept, not deleted. Disqualification applies only to that particular draw: the entry stays eligible for any later draw.
+  - *Disqualified entries:* in both modes, an entry that was disqualified for any prize of the raffle is left out of the draw. Ticking "Include disqualified entries" on the draw page (unticked by default) lets these entries be drawn again. In the listings and statistics, an entry whose only draws were disqualified still counts as non-winning.
+- **Disqualification:** trashing a winner marks that single draw as `disqualified`; the record is kept, not deleted. The entry is left out of later draws of the raffle, unless disqualified entries are included (see above). Prizes it won in other draws are not affected.
 - **Cancelling a draw:** while the names are flashing, the draw can be cancelled with Esc or a Cancel button. The draw is deleted with no record, no winner is shown, and the prize slot stays open. Leaving the draw page during the animation also cancels it. As a safeguard, only a draw made in the last 2 minutes that is still an unclaimed win can be cancelled.
 - **Prize quantity:** a prize's quantity is the number of winners it gets (quantity 1 by default, so 1 winner). A prize with a quantity of 3 has 3 winners. Each click on draw picks one winner, so the prize is drawn 3 times. The prize is complete once its number of active (`won`) draws equals its quantity. Disqualifying a winner frees up that slot, so the prize can be drawn again until it has its full number of winners.
 - **Safety checks:**

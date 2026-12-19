@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DrawTest extends TestCase
@@ -24,8 +25,10 @@ class DrawTest extends TestCase
         $second = Prize::factory()->for($raffle)->create(['sort_order' => 2]);
         $first = Prize::factory()->for($raffle)->create(['sort_order' => 1]);
         $winner = Entry::factory()->for($raffle)->create(['name' => 'Maria Santos']);
-        Entry::factory()->for($raffle)->create();
+        Entry::factory()->for($raffle)->create(['name' => 'Juan Cruz']);
+        $disqualified = Entry::factory()->for($raffle)->create(['name' => 'Pedro Reyes']);
         Draw::factory()->for($raffle)->for($second)->for($winner)->create();
+        Draw::factory()->for($raffle)->for($second)->for($disqualified)->disqualified()->create();
 
         $response = $this->actingAs($raffle->user)->get(route('raffles.draws.index', $raffle));
 
@@ -35,8 +38,16 @@ class DrawTest extends TestCase
             ->where('prizes.1.id', $second->id)
             ->where('prizes.1.won_draws.0.entry.name', 'Maria Santos')
             ->where('recentWinners.0.entry.name', 'Maria Santos')
-            ->where('counts', ['all' => 2, 'nonWinning' => 1])
-            ->has('namePools.nonWinning', 1)
+            ->where('counts', [
+                'all' => 2,
+                'nonWinning' => 1,
+                'allWithDisqualified' => 3,
+                'nonWinningWithDisqualified' => 2,
+            ])
+            ->where('namePools.nonWinning', ['Juan Cruz'])
+            ->has('namePools.all', 2)
+            ->has('namePools.nonWinningWithDisqualified', 2)
+            ->has('namePools.allWithDisqualified', 3)
         );
     }
 
@@ -61,16 +72,60 @@ class DrawTest extends TestCase
         $this->assertSame(DrawStatus::Won, $draw->status);
     }
 
-    public function test_an_entry_with_only_disqualified_draws_can_win_again(): void
+    #[DataProvider('pools')]
+    public function test_an_entry_disqualified_for_any_prize_is_not_drawn_by_default(string $pool): void
+    {
+        $raffle = Raffle::factory()->create();
+        $prize = Prize::factory()->for($raffle)->create();
+        $otherPrize = Prize::factory()->for($raffle)->create();
+        $entry = Entry::factory()->for($raffle)->create();
+        Draw::factory()->for($raffle)->for($otherPrize)->for($entry)->disqualified()->create();
+
+        $response = $this->drawFor($raffle, $prize, $pool);
+
+        $response->assertUnprocessable();
+        $response->assertJsonPath('message', 'Only disqualified entries are left. Tick "Include disqualified entries" to draw from them.');
+        $this->assertSame(0, $prize->draws()->count());
+    }
+
+    #[DataProvider('pools')]
+    public function test_a_disqualified_entry_can_be_drawn_when_included(string $pool): void
     {
         $raffle = Raffle::factory()->create();
         $prize = Prize::factory()->for($raffle)->create();
         $entry = Entry::factory()->for($raffle)->create();
         Draw::factory()->for($raffle)->for($prize)->for($entry)->disqualified()->create();
 
-        $response = $this->drawFor($raffle, $prize);
+        $response = $this->drawFor($raffle, $prize, $pool, includeDisqualified: true);
 
+        $response->assertCreated();
         $response->assertJsonPath('draw.entry.id', $entry->id);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function pools(): array
+    {
+        return [
+            'non-winning entries' => ['non-winning'],
+            'all entries' => ['all'],
+        ];
+    }
+
+    public function test_including_disqualified_entries_still_leaves_out_winners(): void
+    {
+        $raffle = Raffle::factory()->create();
+        $prize = Prize::factory()->for($raffle)->create();
+        $otherPrize = Prize::factory()->for($raffle)->create();
+        $winner = Entry::factory()->for($raffle)->create();
+        Draw::factory()->for($raffle)->for($prize)->for($winner)->disqualified()->create();
+        Draw::factory()->for($raffle)->for($otherPrize)->for($winner)->create();
+
+        $response = $this->drawFor($raffle, $prize, includeDisqualified: true);
+
+        $response->assertUnprocessable();
+        $response->assertJsonPath('message', 'There are no non-winning entries left. Switch to drawing from all entries to continue.');
     }
 
     public function test_drawing_from_all_entries_lets_a_winner_win_another_prize(): void
@@ -189,11 +244,12 @@ class DrawTest extends TestCase
         $this->assertDatabaseCount('draws', 0);
     }
 
-    private function drawFor(Raffle $raffle, Prize $prize, string $pool = 'non-winning'): TestResponse
+    private function drawFor(Raffle $raffle, Prize $prize, string $pool = 'non-winning', ?bool $includeDisqualified = null): TestResponse
     {
         return $this->actingAs($raffle->user)->postJson(route('raffles.draws.store', $raffle), [
             'prize_id' => $prize->id,
             'pool' => $pool,
+            ...($includeDisqualified === null ? [] : ['include_disqualified' => $includeDisqualified]),
         ]);
     }
 }

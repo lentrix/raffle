@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\DrawStatus;
 use App\Models\Draw;
+use App\Models\Entry;
 use App\Models\Prize;
 use App\Models\Raffle;
 use App\Services\CannotDrawException;
 use App\Services\RaffleDrawer;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -44,14 +46,14 @@ class DrawController extends Controller
                 ->latest('id')
                 ->limit(8)
                 ->get(),
-            'counts' => fn () => [
-                'all' => $raffle->entries()->count(),
-                'nonWinning' => $raffle->entries()->nonWinning()->count(),
-            ],
-            'namePools' => fn () => [
-                'all' => $raffle->entries()->inRandomOrder()->limit(self::NAME_POOL_SIZE)->pluck('name'),
-                'nonWinning' => $raffle->entries()->nonWinning()->inRandomOrder()->limit(self::NAME_POOL_SIZE)->pluck('name'),
-            ],
+            'counts' => fn () => array_map(
+                fn (HasMany $entries) => $entries->count(),
+                $this->entryPools($raffle),
+            ),
+            'namePools' => fn () => array_map(
+                fn (HasMany $entries) => $entries->inRandomOrder()->limit(self::NAME_POOL_SIZE)->pluck('name'),
+                $this->entryPools($raffle),
+            ),
         ]);
     }
 
@@ -64,12 +66,18 @@ class DrawController extends Controller
         $validated = $request->validate([
             'prize_id' => ['required', 'integer', Rule::exists(Prize::class, 'id')->where('raffle_id', $raffle->id)],
             'pool' => ['required', Rule::in(['non-winning', 'all'])],
+            'include_disqualified' => ['sometimes', 'boolean'],
         ]);
 
         $prize = $raffle->prizes()->findOrFail($validated['prize_id']);
 
         try {
-            $draw = $this->drawer->draw($raffle, $prize, $validated['pool'] === 'all');
+            $draw = $this->drawer->draw(
+                $raffle,
+                $prize,
+                fromAllEntries: $validated['pool'] === 'all',
+                includeDisqualified: $request->boolean('include_disqualified'),
+            );
         } catch (CannotDrawException $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }
@@ -92,6 +100,26 @@ class DrawController extends Controller
         }
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * The sets of entries the draw page can draw from.
+     *
+     * @return array{
+     *     all: HasMany<Entry, Raffle>,
+     *     nonWinning: HasMany<Entry, Raffle>,
+     *     allWithDisqualified: HasMany<Entry, Raffle>,
+     *     nonWinningWithDisqualified: HasMany<Entry, Raffle>,
+     * }
+     */
+    private function entryPools(Raffle $raffle): array
+    {
+        return [
+            'all' => $raffle->entries()->notDisqualified(),
+            'nonWinning' => $raffle->entries()->nonWinning()->notDisqualified(),
+            'allWithDisqualified' => $raffle->entries(),
+            'nonWinningWithDisqualified' => $raffle->entries()->nonWinning(),
+        ];
     }
 
     /**

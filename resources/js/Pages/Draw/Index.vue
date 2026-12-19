@@ -1,4 +1,5 @@
 <script setup>
+import Checkbox from '@/Components/Checkbox.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
@@ -85,17 +86,27 @@ const stepPrize = (offset) => {
 // ---- Entry pool ----------------------------------------------------------
 
 const pool = ref('non-winning');
+const includeDisqualified = ref(false);
 
+// The pool values are what the server expects ('non-winning' / 'all'); the
+// counts and name lists are keyed 'nonWinning' / 'all', with the suffix
+// 'WithDisqualified' when disqualified entries are included.
+const baseKey = computed(() => (pool.value === 'all' ? 'all' : 'nonWinning'));
+const keySuffix = computed(() => (includeDisqualified.value ? 'WithDisqualified' : ''));
+
+const nonWinningCount = computed(() => props.counts[`nonWinning${keySuffix.value}`]);
+const allCount = computed(() => props.counts[`all${keySuffix.value}`]);
 const eligibleCount = computed(() =>
-    pool.value === 'all' ? props.counts.all : props.counts.nonWinning,
+    pool.value === 'all' ? allCount.value : nonWinningCount.value,
+);
+const onlyDisqualifiedLeft = computed(
+    () => eligibleCount.value === 0 && props.counts[`${baseKey.value}WithDisqualified`] > 0,
 );
 
 const flashNames = computed(() => {
-    // The pool values are what the server expects ('non-winning' / 'all');
-    // the name lists are keyed 'nonWinning' / 'all'.
-    const names = pool.value === 'all' ? props.namePools.all : props.namePools.nonWinning;
+    const names = props.namePools[baseKey.value + keySuffix.value];
 
-    return names.length ? names : props.namePools.all.length ? props.namePools.all : ['?'];
+    return names.length ? names : ['?'];
 });
 
 // ---- Drawing -------------------------------------------------------------
@@ -155,6 +166,7 @@ const draw = async () => {
         result = await postJson(route('raffles.draws.store', props.raffle.id), {
             prize_id: selectedPrize.value.id,
             pool: pool.value,
+            include_disqualified: includeDisqualified.value,
         });
     } catch (error) {
         if (cancelled()) {
@@ -428,7 +440,7 @@ onUnmounted(() => {
                         :disabled="phase === 'drawing'"
                         @click="pool = 'non-winning'"
                     >
-                        Non-winners ({{ counts.nonWinning.toLocaleString() }})
+                        Non-winners ({{ nonWinningCount.toLocaleString() }})
                     </button>
                     <button
                         type="button"
@@ -437,9 +449,22 @@ onUnmounted(() => {
                         :disabled="phase === 'drawing'"
                         @click="pool = 'all'"
                     >
-                        All entries ({{ counts.all.toLocaleString() }})
+                        All entries ({{ allCount.toLocaleString() }})
                     </button>
                 </div>
+
+                <!-- Blurred after a change, so Space draws instead of toggling it again. -->
+                <label
+                    class="flex items-center gap-2 text-sm text-white/90"
+                    :class="phase === 'drawing' ? 'opacity-50' : 'cursor-pointer'"
+                >
+                    <Checkbox
+                        v-model:checked="includeDisqualified"
+                        :disabled="phase === 'drawing'"
+                        @change="$event.target.blur()"
+                    />
+                    Include disqualified entries
+                </label>
 
                 <button
                     type="button"
@@ -553,6 +578,10 @@ onUnmounted(() => {
                             <p v-else-if="prizeComplete" class="text-2xl text-marian-100 lg:text-3xl">
                                 All winners of this prize have been drawn.
                             </p>
+                            <p v-else-if="onlyDisqualifiedLeft" class="text-2xl text-marian-100 lg:text-3xl">
+                                Only disqualified entries are left. Tick “Include disqualified
+                                entries” to draw from them.
+                            </p>
                             <p v-else-if="eligibleCount === 0" class="text-2xl text-marian-100 lg:text-3xl">
                                 {{
                                     pool === 'non-winning'
@@ -643,8 +672,8 @@ onUnmounted(() => {
                 </h2>
                 <p class="mt-1 text-sm text-gray-600">
                     They lose this prize and the prize can be drawn again. The
-                    draw is kept in the history, and {{ toDisqualify.name }} can
-                    still win in later draws.
+                    draw is kept in the history, and {{ toDisqualify.name }} won't
+                    be drawn again unless “Include disqualified entries” is ticked.
                 </p>
                 <div class="mt-6 flex justify-end gap-3">
                     <SecondaryButton @click="toDisqualify = null">Cancel</SecondaryButton>
