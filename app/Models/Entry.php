@@ -75,6 +75,15 @@ class Entry extends Model
     }
 
     /**
+     * Entries without an active win in the given round of the raffle.
+     */
+    #[Scope]
+    protected function nonWinningInRound(Builder $query, int $round): void
+    {
+        $query->whereDoesntHave('wonDraws', fn (Builder $query) => $query->where('round', $round));
+    }
+
+    /**
      * Entries that aren't disqualified, for any prize of the raffle. A
      * reinstated entry no longer counts as disqualified.
      */

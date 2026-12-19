@@ -103,7 +103,8 @@ class DrawController extends Controller
     }
 
     /**
-     * The sets of entries the draw page can draw from.
+     * The sets of entries the draw page can draw from. Non-winning means
+     * without a win in the current round.
      *
      * @return array{
      *     all: HasMany<Entry, Raffle>,
@@ -116,9 +117,9 @@ class DrawController extends Controller
     {
         return [
             'all' => $raffle->entries()->notDisqualified(),
-            'nonWinning' => $raffle->entries()->nonWinning()->notDisqualified(),
+            'nonWinning' => $raffle->entries()->nonWinningInRound($raffle->current_round)->notDisqualified(),
             'allWithDisqualified' => $raffle->entries(),
-            'nonWinningWithDisqualified' => $raffle->entries()->nonWinning(),
+            'nonWinningWithDisqualified' => $raffle->entries()->nonWinningInRound($raffle->current_round),
         ];
     }
 

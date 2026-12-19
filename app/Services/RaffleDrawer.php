@@ -17,9 +17,12 @@ use Illuminate\Support\Facades\DB;
  *
  * Draw rules (see Project_Description.md):
  * - By default only non-winning entries can be drawn: entries without an
- *   active win.
- * - When drawing from all entries, an entry may win more than one prize,
- *   but not the same prize twice.
+ *   active win in the raffle's current round.
+ * - When nobody is left to draw, a new round can be started, so earlier
+ *   winners can win once more. They keep the prizes they won.
+ * - When drawing from all entries, an entry may win more than one prize
+ *   in a round.
+ * - An entry never wins the same prize twice, also not in a later round.
  * - Either way, entries that were disqualified for any prize of the raffle
  *   are left out, unless they were reinstated or disqualified entries are
  *   explicitly included.
@@ -45,7 +48,7 @@ class RaffleDrawer
         return DB::transaction(function () use ($raffle, $prize, $fromAllEntries, $includeDisqualified) {
             // One draw at a time per raffle, so two quick clicks can't both
             // take a prize's last slot or pick the same entry.
-            Raffle::whereKey($raffle->id)->lockForUpdate()->first();
+            $raffle = Raffle::whereKey($raffle->id)->lockForUpdate()->firstOrFail();
 
             if ($prize->wonDraws()->count() >= $prize->quantity) {
                 throw new CannotDrawException('This prize already has all its winners.');
@@ -59,9 +62,13 @@ class RaffleDrawer
                     throw new CannotDrawException('Only disqualified entries are left. Tick "Include disqualified entries" to draw from them.');
                 }
 
+                if (! $fromAllEntries && $this->nonWinnersOfRound($raffle, $includeDisqualified)->exists()) {
+                    throw new CannotDrawException('Every entry left in this round has already won this prize. Draw another prize, or switch to all entries.');
+                }
+
                 throw new CannotDrawException($fromAllEntries
                     ? 'There are no entries left that can win this prize.'
-                    : 'There are no non-winning entries left. Switch to drawing from all entries to continue.');
+                    : 'There are no non-winning entries left. Start a new round or switch to all entries to continue.');
             }
 
             $winner = $eligible->orderBy('id')->skip(random_int(0, $count - 1))->firstOrFail();
@@ -69,6 +76,7 @@ class RaffleDrawer
             $draw = $raffle->draws()->create([
                 'prize_id' => $prize->id,
                 'entry_id' => $winner->id,
+                'round' => $raffle->current_round,
                 'status' => DrawStatus::Won,
                 'drawn_at' => now(),
             ]);
@@ -78,6 +86,34 @@ class RaffleDrawer
             }
 
             return $draw->setRelation('entry', $winner)->setRelation('prize', $prize);
+        });
+    }
+
+    /**
+     * Start the next round, once every entry that isn't disqualified has won
+     * in the current one.
+     *
+     * @return int The number of the new round.
+     *
+     * @throws CannotDrawException
+     */
+    public function startNewRound(Raffle $raffle): int
+    {
+        return DB::transaction(function () use ($raffle) {
+            // Same lock as a draw, so a double click can't skip a round.
+            $raffle = Raffle::whereKey($raffle->id)->lockForUpdate()->firstOrFail();
+
+            if ($this->nonWinnersOfRound($raffle)->exists()) {
+                throw new CannotDrawException('There are still non-winning entries in this round.');
+            }
+
+            if ($raffle->entries()->notDisqualified()->doesntExist()) {
+                throw new CannotDrawException('There are no entries to start a new round with.');
+            }
+
+            $raffle->increment('current_round');
+
+            return $raffle->current_round;
         });
     }
 
@@ -144,11 +180,21 @@ class RaffleDrawer
     {
         return Entry::query()
             ->whereBelongsTo($raffle)
-            ->when(
-                $fromAllEntries,
-                fn (Builder $query) => $query->whereDoesntHave('wonDraws', fn (Builder $query) => $query->whereBelongsTo($prize)),
-                fn (Builder $query) => $query->nonWinning(),
-            )
+            ->whereDoesntHave('wonDraws', fn (Builder $query) => $query->whereBelongsTo($prize))
+            ->unless($fromAllEntries, fn (Builder $query) => $query->nonWinningInRound($raffle->current_round))
+            ->unless($includeDisqualified, fn (Builder $query) => $query->notDisqualified());
+    }
+
+    /**
+     * Entries that haven't won in the current round, whatever the prize.
+     *
+     * @return Builder<Entry>
+     */
+    private function nonWinnersOfRound(Raffle $raffle, bool $includeDisqualified = false): Builder
+    {
+        return Entry::query()
+            ->whereBelongsTo($raffle)
+            ->nonWinningInRound($raffle->current_round)
             ->unless($includeDisqualified, fn (Builder $query) => $query->notDisqualified());
     }
 }

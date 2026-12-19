@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['prize_id', 'entry_id', 'status', 'drawn_at', 'disqualified_at', 'reinstated_at', 'claimed_at'])]
+#[Fillable(['prize_id', 'entry_id', 'round', 'status', 'drawn_at', 'disqualified_at', 'reinstated_at', 'claimed_at'])]
 class Draw extends Model
 {
     /** @use HasFactory<DrawFactory> */
@@ -23,6 +23,7 @@ class Draw extends Model
     protected function casts(): array
     {
         return [
+            'round' => 'integer',
             'status' => DrawStatus::class,
             'drawn_at' => 'datetime',
             'disqualified_at' => 'datetime',

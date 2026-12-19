@@ -125,7 +125,7 @@ class DrawTest extends TestCase
         $response = $this->drawFor($raffle, $prize, includeDisqualified: true);
 
         $response->assertUnprocessable();
-        $response->assertJsonPath('message', 'There are no non-winning entries left. Switch to drawing from all entries to continue.');
+        $response->assertJsonPath('message', 'There are no non-winning entries left. Start a new round or switch to all entries to continue.');
     }
 
     public function test_drawing_from_all_entries_lets_a_winner_win_another_prize(): void
@@ -202,7 +202,7 @@ class DrawTest extends TestCase
         $response = $this->drawFor($raffle, $prize);
 
         $response->assertUnprocessable();
-        $response->assertJsonPath('message', 'There are no non-winning entries left. Switch to drawing from all entries to continue.');
+        $response->assertJsonPath('message', 'There are no non-winning entries left. Start a new round or switch to all entries to continue.');
         $this->assertDatabaseCount('draws', 0);
     }
 

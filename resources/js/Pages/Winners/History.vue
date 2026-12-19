@@ -29,6 +29,7 @@ defineProps({
                     <thead class="bg-gray-50 text-left text-gray-600">
                         <tr>
                             <th class="px-4 py-3 font-medium">Drawn</th>
+                            <th class="px-4 py-3 font-medium">Round</th>
                             <th class="px-4 py-3 font-medium">Prize</th>
                             <th class="px-4 py-3 font-medium">Entry</th>
                             <th class="px-4 py-3 font-medium">Result</th>
@@ -36,7 +37,7 @@ defineProps({
                     </thead>
                     <tbody class="divide-y divide-gray-100">
                         <tr v-if="draws.data.length === 0">
-                            <td colspan="4" class="px-4 py-10 text-center text-gray-500">
+                            <td colspan="5" class="px-4 py-10 text-center text-gray-500">
                                 Nothing has been drawn yet.
                             </td>
                         </tr>
@@ -44,6 +45,7 @@ defineProps({
                             <td class="whitespace-nowrap px-4 py-3 text-gray-600">
                                 {{ formatDateTime(draw.drawn_at) }}
                             </td>
+                            <td class="px-4 py-3 text-gray-600">{{ draw.round }}</td>
                             <td class="px-4 py-3">{{ draw.prize.name }}</td>
                             <td class="px-4 py-3">
                                 <span class="font-medium text-gray-900">{{ draw.entry.name }}</span>

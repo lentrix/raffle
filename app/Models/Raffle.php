@@ -27,6 +27,7 @@ class Raffle extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'current_round' => 1,
     ];
 
     /**
@@ -39,6 +40,7 @@ class Raffle extends Model
         return [
             'date' => 'date:Y-m-d',
             'status' => RaffleStatus::class,
+            'current_round' => 'integer',
         ];
     }
 

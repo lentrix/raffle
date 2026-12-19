@@ -13,6 +13,7 @@ use App\Http\Controllers\PrizeOrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RaffleController;
 use App\Http\Controllers\RaffleDuplicateController;
+use App\Http\Controllers\RaffleRoundController;
 use App\Http\Controllers\WinnerController;
 use App\Http\Controllers\WinnerExportController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,7 @@ Route::middleware('auth')->group(function () {
             Route::post('draws/{draw}/disqualification', [DrawDisqualificationController::class, 'store'])->name('draws.disqualification.store');
             Route::post('draws/{draw}/claim', [DrawClaimController::class, 'store'])->name('draws.claim.store');
             Route::delete('draws/{draw}/claim', [DrawClaimController::class, 'destroy'])->name('draws.claim.destroy');
+            Route::post('rounds', [RaffleRoundController::class, 'store'])->name('rounds.store');
             Route::get('draw-history', [DrawHistoryController::class, 'index'])->name('draw-history.index');
 
             Route::get('winners', [WinnerController::class, 'index'])->name('winners.index');

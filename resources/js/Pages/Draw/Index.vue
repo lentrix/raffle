@@ -2,6 +2,7 @@
 import Checkbox from '@/Components/Checkbox.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Modal from '@/Components/Modal.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import {
@@ -305,6 +306,45 @@ const disqualify = () => {
     );
 };
 
+// ---- Starting a new round ------------------------------------------------
+
+const confirmingRound = ref(false);
+const startingRound = ref(false);
+
+// Everyone who isn't disqualified has won in this round, and prizes are left.
+const canStartRound = computed(
+    () =>
+        phase.value !== 'drawing' &&
+        pool.value === 'non-winning' &&
+        props.counts.nonWinning === 0 &&
+        props.counts.all > 0 &&
+        !allPrizesComplete.value,
+);
+
+const startRound = () => {
+    router.post(
+        route('raffles.rounds.store', props.raffle.id),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => (startingRound.value = true),
+            onSuccess: (page) => {
+                const { error, success } = page.props.flash;
+
+                resetStage();
+                message.value = error
+                    ? { type: 'error', text: error }
+                    : { type: 'info', text: success };
+            },
+            onFinish: () => {
+                startingRound.value = false;
+                confirmingRound.value = false;
+            },
+        },
+    );
+};
+
 // ---- Presentation mode, sound and keyboard -----------------------------
 
 const presenting = ref(false);
@@ -341,7 +381,7 @@ const muted = ref(isMuted());
 watch(muted, (value) => setMuted(value));
 
 const onKeydown = (event) => {
-    if (toDisqualify.value || event.repeat) {
+    if (toDisqualify.value || confirmingRound.value || event.repeat) {
         return;
     }
 
@@ -411,6 +451,12 @@ onUnmounted(() => {
                     <h1 class="truncate text-lg font-semibold lg:text-xl">
                         {{ raffle.title }}
                     </h1>
+                    <span
+                        v-if="raffle.current_round > 1"
+                        class="shrink-0 rounded-full bg-amber-400 px-3 py-1 text-sm font-semibold text-marian-950"
+                    >
+                        Round {{ raffle.current_round }}
+                    </span>
                 </div>
 
                 <select
@@ -578,13 +624,17 @@ onUnmounted(() => {
                             <p v-else-if="prizeComplete" class="text-2xl text-marian-100 lg:text-3xl">
                                 All winners of this prize have been drawn.
                             </p>
+                            <p v-else-if="canStartRound && eligibleCount === 0" class="text-2xl text-marian-100 lg:text-3xl">
+                                Everyone has won in this round. Start a new round to give them
+                                one more chance.
+                            </p>
                             <p v-else-if="onlyDisqualifiedLeft" class="text-2xl text-marian-100 lg:text-3xl">
                                 Only disqualified entries are left. Tick “Include disqualified
                                 entries” to draw from them.
                             </p>
                             <p v-else-if="eligibleCount === 0" class="text-2xl text-marian-100 lg:text-3xl">
                                 {{
-                                    pool === 'non-winning'
+                                    counts.allWithDisqualified > 0
                                         ? 'Every entry has already won. Switch to “All entries” to keep drawing.'
                                         : 'This raffle has no entries yet.'
                                 }}
@@ -622,6 +672,14 @@ onUnmounted(() => {
                             @click="draw"
                         >
                             {{ phase === 'drawing' ? 'Drawing…' : phase === 'revealed' ? 'Draw again' : 'Draw' }}
+                        </button>
+                        <button
+                            v-if="canStartRound"
+                            type="button"
+                            class="rounded-xl border-2 border-white/60 px-6 py-4 text-lg font-semibold text-white transition hover:bg-white/15"
+                            @click="confirmingRound = true"
+                        >
+                            Start new round
                         </button>
                         <button
                             v-if="phase === 'drawing'"
@@ -681,6 +739,25 @@ onUnmounted(() => {
                     <DangerButton :disabled="disqualifying" @click="disqualify">
                         Disqualify
                     </DangerButton>
+                </div>
+            </div>
+        </Modal>
+
+        <Modal :show="confirmingRound" max-width="md" @close="confirmingRound = false">
+            <div class="p-6">
+                <h2 class="text-lg font-medium text-gray-900">
+                    Start round {{ raffle.current_round + 1 }}?
+                </h2>
+                <p class="mt-1 text-sm text-gray-600">
+                    Everyone except disqualified entries can win once more, but not
+                    the same prize twice. Winners keep the prizes they already won.
+                    This can't be undone.
+                </p>
+                <div class="mt-6 flex justify-end gap-3">
+                    <SecondaryButton @click="confirmingRound = false">Cancel</SecondaryButton>
+                    <PrimaryButton :disabled="startingRound" @click="startRound">
+                        Start new round
+                    </PrimaryButton>
                 </div>
             </div>
         </Modal>

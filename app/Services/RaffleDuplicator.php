@@ -21,7 +21,7 @@ class RaffleDuplicator
 
         try {
             return DB::transaction(function () use ($raffle, $withEntries, &$copiedFiles) {
-                $copy = $raffle->replicate(['status', 'logo_path']);
+                $copy = $raffle->replicate(['status', 'current_round', 'logo_path']);
                 $copy->title = Str::limit("{$raffle->title} (copy)", 255, '');
                 $copy->status = RaffleStatus::Draft;
                 $copy->logo_path = $this->copyFile($raffle->logo_path, 'logos', $copiedFiles);
